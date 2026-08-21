@@ -8,6 +8,7 @@ plugins {
 android {
     namespace = "com.mediahub.companion"
     compileSdk = 35
+    buildToolsVersion = "35.0.0"
 
     defaultConfig {
         applicationId = "com.mediahub.companion"
