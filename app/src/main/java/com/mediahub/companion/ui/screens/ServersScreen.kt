@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mediahub.companion.data.api.MediaHubClient
 import com.mediahub.companion.data.model.ServerProfile
@@ -31,6 +32,7 @@ fun ServersScreen(
     var showAddDialog by remember { mutableStateOf(false) }
     var editingServer by remember { mutableStateOf<ServerProfile?>(null) }
     var latencyMap by remember { mutableStateOf<Map<String, Long?>>(emptyMap()) }
+    var errorMap by remember { mutableStateOf<Map<String, String?>>(emptyMap()) }
     var testingMap by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
 
     var inputName by remember { mutableStateOf("") }
@@ -78,6 +80,7 @@ fun ServersScreen(
             items(servers, key = { it.id }) { server ->
                 val isActive = server.id == activeServer?.id
                 val latency = latencyMap[server.id]
+                val pingError = errorMap[server.id]
                 val isTesting = testingMap[server.id] == true
 
                 OutlinedCard(
@@ -230,12 +233,32 @@ fun ServersScreen(
                                     )
                                 }
                                 latency != null && latency < 0 -> {
-                                    Text(
-                                        text = "❌ Offline / Error",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.error,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
+                                    Column {
+                                        Text(
+                                            text = "❌ Offline / Error",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.error,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        if (pingError != null) {
+                                            val readableError = when {
+                                                pingError.contains("SSL", ignoreCase = true) -> "SSL Error (Check HTTPS)"
+                                                pingError.contains("timeout", ignoreCase = true) -> "Connection Timeout"
+                                                pingError.contains("401") || pingError.contains("403") -> "Invalid API Key"
+                                                pingError.contains("Unable to resolve host") -> "Host Not Found"
+                                                pingError.contains("Failed to connect") -> "Server Unreachable"
+                                                else -> pingError
+                                            }
+                                            Text(
+                                                text = readableError,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.widthIn(max = 200.dp)
+                                            )
+                                        }
+                                    }
                                 }
                                 else -> {
                                     Text(
@@ -253,6 +276,7 @@ fun ServersScreen(
                                         try {
                                             val ping = client.testConnection(server.baseUrl, server.apiKey)
                                             latencyMap = latencyMap + (server.id to ping)
+                                            errorMap = errorMap + (server.id to null)
                                             try {
                                                 val caps = client.getCapabilities(server.baseUrl, server.apiKey)
                                                 repository.updateCapabilities(
@@ -266,6 +290,7 @@ fun ServersScreen(
                                             }
                                         } catch (e: Exception) {
                                             latencyMap = latencyMap + (server.id to -1L)
+                                            errorMap = errorMap + (server.id to (e.message ?: "Unknown Error"))
                                         } finally {
                                             testingMap = testingMap + (server.id to false)
                                         }

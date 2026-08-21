@@ -1,5 +1,6 @@
 package com.mediahub.companion.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,7 +21,7 @@ import com.mediahub.companion.data.model.*
 import com.mediahub.companion.ui.components.formatBytes
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun TorBoxScreen(
     activeServer: ServerProfile?,
@@ -70,224 +71,259 @@ fun TorBoxScreen(
                     IconButton(onClick = { loadKind(selectedKind) }) {
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh")
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surface
+                )
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(innerPadding),
+            contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             // Category Tabs
-            PrimaryTabRow(
-                selectedTabIndex = when (selectedKind) {
-                    "usenet" -> 1
-                    "webdl" -> 2
-                    else -> 0
+            item {
+                PrimaryTabRow(
+                    selectedTabIndex = when (selectedKind) {
+                        "usenet" -> 1
+                        "webdl" -> 2
+                        else -> 0
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    divider = {}
+                ) {
+                    Tab(
+                        selected = selectedKind == "torrents",
+                        onClick = { loadKind("torrents") },
+                        text = { Text("Torrents", style = MaterialTheme.typography.labelLarge) }
+                    )
+                    Tab(
+                        selected = selectedKind == "usenet",
+                        onClick = { loadKind("usenet") },
+                        text = { Text("Usenet", style = MaterialTheme.typography.labelLarge) }
+                    )
+                    Tab(
+                        selected = selectedKind == "webdl",
+                        onClick = { loadKind("webdl") },
+                        text = { Text("Web DL", style = MaterialTheme.typography.labelLarge) }
+                    )
                 }
-            ) {
-                Tab(
-                    selected = selectedKind == "torrents",
-                    onClick = { loadKind("torrents") },
-                    text = { Text("Torrents") }
-                )
-                Tab(
-                    selected = selectedKind == "usenet",
-                    onClick = { loadKind("usenet") },
-                    text = { Text("Usenet") }
-                )
-                Tab(
-                    selected = selectedKind == "webdl",
-                    onClick = { loadKind("webdl") },
-                    text = { Text("Web DL") }
-                )
             }
 
-            // Search Bar
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text("Filter items…") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                shape = RoundedCornerShape(14.dp),
-                singleLine = true
-            )
+            // Search Bar (Sticky)
+            stickyHeader {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 1.dp
+                ) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = { Text("Filter TorBox items…") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                            unfocusedBorderColor = Color.Transparent,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                        ),
+                        textStyle = MaterialTheme.typography.bodyLarge
+                    )
+                }
+            }
 
-            Box(modifier = Modifier.weight(1f)) {
-                if (isLoading) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            item { Spacer(modifier = Modifier.height(4.dp)) }
+
+            if (isLoading && items.isEmpty()) {
+                item {
+                    Box(modifier = Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
-                } else if (filteredItems.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                }
+            } else if (filteredItems.isEmpty()) {
+                item {
+                    Box(modifier = Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
                         Text(
-                            text = "No TorBox items found",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = if (searchQuery.isNotEmpty()) "No matching items found" else "No items in this category",
+                            style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        items(filteredItems, key = { it.id }) { item ->
-                            val isExpanded = expandedIds.contains(item.id)
-                            val files = item.files
-                            val state = item.downloadState ?: item.status ?: "ready"
+                }
+            } else {
+                items(filteredItems, key = { it.id }) { item ->
+                    val isExpanded = expandedIds.contains(item.id)
+                    val files = item.files
+                    val state = item.downloadState ?: item.status ?: "ready"
 
-                            OutlinedCard(
-                                shape = RoundedCornerShape(16.dp),
+                    OutlinedCard(
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        colors = CardDefaults.outlinedCardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column(modifier = Modifier.padding(14.dp)) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable {
+                                            expandedIds = if (isExpanded) expandedIds - item.id else expandedIds + item.id
+                                        }
+                                ) {
+                                    Text(
+                                        text = item.name ?: item.hash ?: "Item ${item.id}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                     Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier.padding(top = 6.dp)
                                     ) {
-                                        Column(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clickable {
-                                                    expandedIds = if (isExpanded) expandedIds - item.id else expandedIds + item.id
-                                                }
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = MaterialTheme.colorScheme.surfaceVariant
                                         ) {
                                             Text(
-                                                text = item.name ?: item.hash ?: "Item ${item.id}",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                text = formatBytes(item.size),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                             )
-                                            Row(
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier.padding(top = 4.dp)
-                                            ) {
-                                                Text(
-                                                    text = formatBytes(item.size),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                                Text(
-                                                    text = state.uppercase(),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = Color(0xFFA855F7),
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                                Text(
-                                                    text = "${files.size} files",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
                                         }
+                                        Text(
+                                            text = state.uppercase(),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color(0xFFA855F7),
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "${files.size} files",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
 
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            if (files.isNotEmpty() && downloadsEnabled) {
-                                                Button(
-                                                    onClick = {
-                                                        if (activeServer != null) {
-                                                            scope.launch {
-                                                                try {
-                                                                    client.getService(activeServer.baseUrl, activeServer.apiKey).startTbAllDownload(
-                                                                        TbAllDownloadRequest(
-                                                                            kind = selectedKind,
-                                                                            itemId = item.id,
-                                                                            itemName = item.name ?: "item_${item.id}",
-                                                                            files = files.map { TbFileRef(it.id, it.displayName) }
-                                                                        )
-                                                                    )
-                                                                    onNavigateToTransfers()
-                                                                } catch (_: Exception) {}
-                                                            }
-                                                        }
-                                                    },
-                                                    shape = RoundedCornerShape(10.dp),
-                                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                                                ) {
-                                                    Text("Get All", style = MaterialTheme.typography.labelSmall)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    if (files.isNotEmpty() && downloadsEnabled) {
+                                        FilledTonalButton(
+                                            onClick = {
+                                                if (activeServer != null) {
+                                                    scope.launch {
+                                                        try {
+                                                            client.getService(activeServer.baseUrl, activeServer.apiKey).startTbAllDownload(
+                                                                TbAllDownloadRequest(
+                                                                    kind = selectedKind,
+                                                                    itemId = item.id,
+                                                                    itemName = item.name ?: "item_${item.id}",
+                                                                    files = files.map { TbFileRef(it.id, it.displayName) }
+                                                                )
+                                                            )
+                                                            onNavigateToTransfers()
+                                                        } catch (_: Exception) {}
+                                                    }
                                                 }
-                                            }
-
-                                            IconButton(
-                                                onClick = { pendingDeleteItem = item }
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.DeleteOutline,
-                                                    contentDescription = "Delete from TorBox",
-                                                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
-                                                    modifier = Modifier.size(20.dp)
-                                                )
-                                            }
+                                            },
+                                            shape = RoundedCornerShape(10.dp),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                        ) {
+                                            Text("Get All", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                                         }
                                     }
 
-                                    if (isExpanded && files.isNotEmpty()) {
-                                        Spacer(modifier = Modifier.height(10.dp))
-                                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                                        Spacer(modifier = Modifier.height(8.dp))
+                                    IconButton(
+                                        onClick = { pendingDeleteItem = item },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.DeleteOutline,
+                                            contentDescription = "Delete from TorBox",
+                                            tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                            }
 
-                                        files.forEach { file ->
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(vertical = 4.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(
-                                                        text = file.displayName,
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                    Text(
-                                                        text = formatBytes(file.size),
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
+                            if (isExpanded && files.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(14.dp))
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
+                                Spacer(modifier = Modifier.height(10.dp))
 
-                                                if (downloadsEnabled) {
-                                                    IconButton(
-                                                        onClick = {
-                                                            if (activeServer != null) {
-                                                                scope.launch {
-                                                                    try {
-                                                                        client.getService(activeServer.baseUrl, activeServer.apiKey).startTbDownload(
-                                                                            TbDownloadRequest(
-                                                                                kind = selectedKind,
-                                                                                itemId = item.id,
-                                                                                fileId = file.id,
-                                                                                filename = file.displayName
-                                                                            )
-                                                                        )
-                                                                        onNavigateToTransfers()
-                                                                    } catch (_: Exception) {}
-                                                                }
-                                                            }
-                                                        },
-                                                        modifier = Modifier.size(32.dp)
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = Icons.Default.Download,
-                                                            contentDescription = "Download File",
-                                                            tint = Color(0xFFA855F7),
-                                                            modifier = Modifier.size(18.dp)
-                                                        )
+                                files.forEach { file ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = file.displayName,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = formatBytes(file.size),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+
+                                        if (downloadsEnabled) {
+                                            IconButton(
+                                                onClick = {
+                                                    if (activeServer != null) {
+                                                        scope.launch {
+                                                            try {
+                                                                client.getService(activeServer.baseUrl, activeServer.apiKey).startTbDownload(
+                                                                    TbDownloadRequest(
+                                                                        kind = selectedKind,
+                                                                        itemId = item.id,
+                                                                        fileId = file.id,
+                                                                        filename = file.displayName
+                                                                    )
+                                                                )
+                                                                onNavigateToTransfers()
+                                                            } catch (_: Exception) {}
+                                                        }
                                                     }
-                                                }
+                                                },
+                                                modifier = Modifier.size(36.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Download,
+                                                    contentDescription = "Download File",
+                                                    tint = Color(0xFFA855F7).copy(alpha = 0.8f),
+                                                    modifier = Modifier.size(20.dp)
+                                                )
                                             }
                                         }
                                     }

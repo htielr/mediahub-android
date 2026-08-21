@@ -72,16 +72,19 @@ interface MediaHubService {
 
     // Zurg TV Shows Allowlist
     @GET("api/zurg/tv-shows")
-    suspend fun getZurgTvShows(): ZurgTvShowsResponse
+    suspend fun getZurgTvShows(@Query("source") source: String): ZurgTvShowsResponse
 
     @GET("api/zurg/available-shows")
-    suspend fun getZurgAvailableShows(): ZurgAvailableShowsResponse
+    suspend fun getZurgAvailableShows(@Query("source") source: String): ZurgAvailableShowsResponse
 
     @POST("api/zurg/tv-shows")
     suspend fun addZurgTvShow(@Body req: ZurgTvShowRequest): ZurgTvShowMutationResponse
 
     @DELETE("api/zurg/tv-shows/{name}")
-    suspend fun removeZurgTvShow(@Path("name") name: String): ZurgTvShowMutationResponse
+    suspend fun removeZurgTvShow(
+        @Path("name") name: String,
+        @Query("source") source: String
+    ): ZurgTvShowMutationResponse
 
     // Downloads
     @GET("api/downloads")
@@ -149,7 +152,18 @@ class MediaHubClient(
     suspend fun testConnection(rawBaseUrl: String, apiKey: String): Long {
         val start = System.currentTimeMillis()
         val service = getService(rawBaseUrl, apiKey)
-        service.getCapabilities()
+        try {
+            // First attempt with capabilities
+            service.getCapabilities()
+        } catch (e: Exception) {
+            try {
+                // Fallback for older servers
+                service.getDiskInfo()
+            } catch (inner: Exception) {
+                // Re-throw the original or a more descriptive error if both fail
+                throw inner
+            }
+        }
         return System.currentTimeMillis() - start
     }
 
@@ -194,20 +208,20 @@ class MediaHubClient(
         return getService(baseUrl, apiKey).deleteTb(TbDeleteRequest(kind = kind, itemId = itemId))
     }
 
-    suspend fun getZurgTvShows(baseUrl: String, apiKey: String): List<String> {
-        return getService(baseUrl, apiKey).getZurgTvShows().shows
+    suspend fun getZurgTvShows(baseUrl: String, apiKey: String, source: String): List<String> {
+        return getService(baseUrl, apiKey).getZurgTvShows(source).shows
     }
 
-    suspend fun getZurgAvailableShows(baseUrl: String, apiKey: String): List<ZurgAvailableShowItem> {
-        return getService(baseUrl, apiKey).getZurgAvailableShows().shows
+    suspend fun getZurgAvailableShows(baseUrl: String, apiKey: String, source: String): List<ZurgAvailableShowItem> {
+        return getService(baseUrl, apiKey).getZurgAvailableShows(source).shows
     }
 
-    suspend fun addZurgTvShow(baseUrl: String, apiKey: String, name: String): List<String> {
-        return getService(baseUrl, apiKey).addZurgTvShow(ZurgTvShowRequest(name)).shows
+    suspend fun addZurgTvShow(baseUrl: String, apiKey: String, name: String, source: String): List<String> {
+        return getService(baseUrl, apiKey).addZurgTvShow(ZurgTvShowRequest(name, source)).shows
     }
 
-    suspend fun removeZurgTvShow(baseUrl: String, apiKey: String, name: String): List<String> {
-        return getService(baseUrl, apiKey).removeZurgTvShow(name).shows
+    suspend fun removeZurgTvShow(baseUrl: String, apiKey: String, name: String, source: String): List<String> {
+        return getService(baseUrl, apiKey).removeZurgTvShow(name, source).shows
     }
 
     fun streamDownloads(rawBaseUrl: String, apiKey: String): Flow<List<TransferItem>> = flow {

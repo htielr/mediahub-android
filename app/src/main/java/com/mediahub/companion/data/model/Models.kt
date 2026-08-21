@@ -43,7 +43,8 @@ data class ZurgAvailableShowsResponse(
 
 @Serializable
 data class ZurgTvShowRequest(
-    val name: String
+    val name: String,
+    val source: String = "rd"
 )
 
 @Serializable
