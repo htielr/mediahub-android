@@ -96,10 +96,6 @@ fun RealDebridScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            if (activeServer?.jellyfinRefreshEnabled == true) {
-                JellyfinRefreshCard(activeServer = activeServer, client = client, snackbarHostState = snackbarHostState)
-            }
-
             // Search Bar
             OutlinedTextField(
                 value = searchQuery,

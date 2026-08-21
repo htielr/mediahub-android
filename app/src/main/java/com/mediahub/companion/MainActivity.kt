@@ -33,6 +33,7 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
     object RealDebrid : Screen("rd", "Real-Debrid", Icons.Default.CloudDownload)
     object TorBox : Screen("tb", "TorBox", Icons.Default.Hub)
     object Library : Screen("lib", "Library", Icons.Default.VideoLibrary)
+    object GemRefresh : Screen("gem", "Gem Refresh", Icons.Default.AutoFixHigh)
     object Servers : Screen("servers", "Servers", Icons.Default.Dns)
 }
 
@@ -65,12 +66,14 @@ class MainActivity : ComponentActivity() {
                 // A server we haven't connected to yet defaults to full-featured
                 // (downloadsEnabled = true) until its real capabilities are known.
                 val downloadsEnabled = activeServer?.downloadsEnabled != false
+                val jellyfinRefreshEnabled = activeServer?.jellyfinRefreshEnabled == true
 
                 val items = buildList {
                     if (downloadsEnabled) add(Screen.Transfers)
                     add(Screen.RealDebrid)
                     add(Screen.TorBox)
                     if (downloadsEnabled) add(Screen.Library)
+                    if (jellyfinRefreshEnabled) add(Screen.GemRefresh)
                     add(Screen.Servers)
                 }
 
@@ -158,6 +161,9 @@ class MainActivity : ComponentActivity() {
                             }
                             composable(Screen.Library.route) {
                                 LibraryScreen(activeServer = activeServer, client = client)
+                            }
+                            composable(Screen.GemRefresh.route) {
+                                GemRefreshScreen(activeServer = activeServer, client = client)
                             }
                             composable(Screen.Servers.route) {
                                 ServersScreen(repository = repository, client = client)

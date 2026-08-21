@@ -172,19 +172,30 @@ fun ServersScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            if (latency != null) {
-                                Text(
-                                    text = "⚡ Latency: ${latency}ms (Online)",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF10B981),
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            } else {
-                                Text(
-                                    text = "Ready to connect",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            when {
+                                latency != null && latency >= 0 -> {
+                                    Text(
+                                        text = "⚡ Latency: ${latency}ms (Online)",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFF10B981),
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                latency != null && latency < 0 -> {
+                                    Text(
+                                        text = "❌ Offline / Error",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.error,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                else -> {
+                                    Text(
+                                        text = "Ready to connect",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
 
                             FilledTonalButton(
@@ -201,7 +212,7 @@ fun ServersScreen(
                                                 // Older/unreachable server without /api/capabilities - leave as-is
                                             }
                                         } catch (e: Exception) {
-                                            latencyMap = latencyMap + (server.id to null)
+                                            latencyMap = latencyMap + (server.id to -1L)
                                         } finally {
                                             testingMap = testingMap + (server.id to false)
                                         }

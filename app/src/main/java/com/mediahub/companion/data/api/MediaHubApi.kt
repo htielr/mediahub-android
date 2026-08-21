@@ -130,7 +130,7 @@ class MediaHubClient(
     suspend fun testConnection(rawBaseUrl: String, apiKey: String): Long {
         val start = System.currentTimeMillis()
         val service = getService(rawBaseUrl, apiKey)
-        service.getDiskInfo()
+        service.getCapabilities()
         return System.currentTimeMillis() - start
     }
 
