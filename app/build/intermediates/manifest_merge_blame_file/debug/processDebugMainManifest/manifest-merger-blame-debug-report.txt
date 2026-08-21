@@ -1,0 +1,186 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.mediahub.companion"
+4    android:versionCode="1"
+5    android:versionName="1.0.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="35" />
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:4:5-67
+11-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:4:22-64
+12    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+12-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:5:5-79
+12-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:5:22-76
+13
+14    <permission
+14-->[androidx.core:core:1.13.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\2be8625c78d1870c9343b6010159707b\workspace\transformed\core-1.13.1\AndroidManifest.xml:22:5-24:47
+15        android:name="com.mediahub.companion.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+15-->[androidx.core:core:1.13.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\2be8625c78d1870c9343b6010159707b\workspace\transformed\core-1.13.1\AndroidManifest.xml:23:9-81
+16        android:protectionLevel="signature" />
+16-->[androidx.core:core:1.13.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\2be8625c78d1870c9343b6010159707b\workspace\transformed\core-1.13.1\AndroidManifest.xml:24:9-44
+17
+18    <uses-permission android:name="com.mediahub.companion.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+18-->[androidx.core:core:1.13.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\2be8625c78d1870c9343b6010159707b\workspace\transformed\core-1.13.1\AndroidManifest.xml:26:5-97
+18-->[androidx.core:core:1.13.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\2be8625c78d1870c9343b6010159707b\workspace\transformed\core-1.13.1\AndroidManifest.xml:26:22-94
+19
+20    <application
+20-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:7:5-45:19
+21        android:allowBackup="true"
+21-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:8:9-35
+22        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+22-->[androidx.core:core:1.13.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\2be8625c78d1870c9343b6010159707b\workspace\transformed\core-1.13.1\AndroidManifest.xml:28:18-86
+23        android:debuggable="true"
+24        android:extractNativeLibs="false"
+25        android:icon="@mipmap/ic_launcher"
+25-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:9:9-43
+26        android:label="@string/app_name"
+26-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:10:9-41
+27        android:roundIcon="@mipmap/ic_launcher"
+27-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:11:9-48
+28        android:supportsRtl="true"
+28-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:12:9-35
+29        android:testOnly="true"
+30        android:theme="@style/Theme.MediaHubCompanion"
+30-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:13:9-55
+31        android:usesCleartextTraffic="true" >
+31-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:14:9-44
+32        <activity
+32-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:16:9-44:20
+33            android:name="com.mediahub.companion.MainActivity"
+33-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:17:13-41
+34            android:exported="true"
+34-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:18:13-36
+35            android:launchMode="singleTask"
+35-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:19:13-44
+36            android:theme="@style/Theme.MediaHubCompanion"
+36-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:21:13-59
+37            android:windowSoftInputMode="adjustResize" >
+37-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:20:13-55
+38
+39            <!-- Standard Main Launcher -->
+40            <intent-filter>
+40-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:24:13-27:29
+41                <action android:name="android.intent.action.MAIN" />
+41-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:25:17-69
+41-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:25:25-66
+42
+43                <category android:name="android.intent.category.LAUNCHER" />
+43-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:26:17-77
+43-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:26:27-74
+44            </intent-filter>
+45
+46            <!-- Magnet Link Handler (Browsers / Webpages) -->
+47            <intent-filter android:autoVerify="true" >
+47-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:30:13-35:29
+47-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:30:28-53
+48                <action android:name="android.intent.action.VIEW" />
+48-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:31:17-69
+48-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:31:25-66
+49
+50                <category android:name="android.intent.category.DEFAULT" />
+50-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:32:17-76
+50-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:32:27-73
+51                <category android:name="android.intent.category.BROWSABLE" />
+51-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:33:17-78
+51-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:33:27-75
+52
+53                <data android:scheme="magnet" />
+53-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:34:17-49
+53-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:34:23-46
+54            </intent-filter>
+55
+56            <!-- Shared Text Link Handler (Sharing magnet string from clipboard or apps) -->
+57            <intent-filter>
+57-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:38:13-42:29
+58                <action android:name="android.intent.action.SEND" />
+58-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:39:17-69
+58-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:39:25-66
+59
+60                <category android:name="android.intent.category.DEFAULT" />
+60-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:32:17-76
+60-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:32:27-73
+61
+62                <data android:mimeType="text/plain" />
+62-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:34:17-49
+62-->C:\Users\Karthick\Documents\mediahub-android\app\src\main\AndroidManifest.xml:41:23-52
+63            </intent-filter>
+64        </activity>
+65
+66        <provider
+66-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\614fd8485aec13bd8fb78da887fc895d\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
+67            android:name="androidx.startup.InitializationProvider"
+67-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\614fd8485aec13bd8fb78da887fc895d\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:25:13-67
+68            android:authorities="com.mediahub.companion.androidx-startup"
+68-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\614fd8485aec13bd8fb78da887fc895d\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:26:13-68
+69            android:exported="false" >
+69-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\614fd8485aec13bd8fb78da887fc895d\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:27:13-37
+70            <meta-data
+70-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\614fd8485aec13bd8fb78da887fc895d\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:29:13-31:52
+71                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+71-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\614fd8485aec13bd8fb78da887fc895d\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:30:17-75
+72                android:value="androidx.startup" />
+72-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\614fd8485aec13bd8fb78da887fc895d\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:31:17-49
+73            <meta-data
+73-->[androidx.lifecycle:lifecycle-process:2.8.5] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\34104bc2788585c960d53b52358eb5e8\workspace\transformed\lifecycle-process-2.8.5\AndroidManifest.xml:29:13-31:52
+74                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+74-->[androidx.lifecycle:lifecycle-process:2.8.5] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\34104bc2788585c960d53b52358eb5e8\workspace\transformed\lifecycle-process-2.8.5\AndroidManifest.xml:30:17-78
+75                android:value="androidx.startup" />
+75-->[androidx.lifecycle:lifecycle-process:2.8.5] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\34104bc2788585c960d53b52358eb5e8\workspace\transformed\lifecycle-process-2.8.5\AndroidManifest.xml:31:17-49
+76            <meta-data
+76-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:29:13-31:52
+77                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+77-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:30:17-85
+78                android:value="androidx.startup" />
+78-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:31:17-49
+79        </provider>
+80
+81        <activity
+81-->[androidx.compose.ui:ui-tooling-android:1.7.0] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\d48cb1f3544986f345105fa22296629b\workspace\transformed\ui-tooling-release\AndroidManifest.xml:23:9-25:39
+82            android:name="androidx.compose.ui.tooling.PreviewActivity"
+82-->[androidx.compose.ui:ui-tooling-android:1.7.0] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\d48cb1f3544986f345105fa22296629b\workspace\transformed\ui-tooling-release\AndroidManifest.xml:24:13-71
+83            android:exported="true" />
+83-->[androidx.compose.ui:ui-tooling-android:1.7.0] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\d48cb1f3544986f345105fa22296629b\workspace\transformed\ui-tooling-release\AndroidManifest.xml:25:13-36
+84
+85        <receiver
+85-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:34:9-52:20
+86            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+86-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:35:13-76
+87            android:directBootAware="false"
+87-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:36:13-44
+88            android:enabled="true"
+88-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:37:13-35
+89            android:exported="true"
+89-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:38:13-36
+90            android:permission="android.permission.DUMP" >
+90-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:39:13-57
+91            <intent-filter>
+91-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:40:13-42:29
+92                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+92-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:17-91
+92-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:25-88
+93            </intent-filter>
+94            <intent-filter>
+94-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:43:13-45:29
+95                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+95-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:17-85
+95-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:25-82
+96            </intent-filter>
+97            <intent-filter>
+97-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:46:13-48:29
+98                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+98-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:17-88
+98-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:25-85
+99            </intent-filter>
+100            <intent-filter>
+100-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:49:13-51:29
+101                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+101-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:17-95
+101-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Karthick\.gradle\caches\9.3.0\transforms\59f67396867521cfa4b3c4f0113a91a2\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:25-92
+102            </intent-filter>
+103        </receiver>
+104    </application>
+105
+106</manifest>

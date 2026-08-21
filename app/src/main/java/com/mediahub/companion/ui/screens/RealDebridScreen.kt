@@ -1,0 +1,252 @@
+package com.mediahub.companion.ui.screens
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.mediahub.companion.data.api.MediaHubClient
+import com.mediahub.companion.data.model.RdDownloadRequest
+import com.mediahub.companion.data.model.RdItem
+import com.mediahub.companion.data.model.ServerProfile
+import com.mediahub.companion.ui.components.formatBytes
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RealDebridScreen(
+    activeServer: ServerProfile?,
+    client: MediaHubClient,
+    onNavigateToTransfers: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var currentPath by remember { mutableStateOf("") }
+    var items by remember { mutableStateOf<List<RdItem>>(emptyList()) }
+    var searchQuery by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var pendingDownloadItem by remember { mutableStateOf<RdItem?>(null) }
+
+    fun loadPath(path: String) {
+        if (activeServer == null) return
+        currentPath = path
+        isLoading = true
+        errorMessage = null
+        scope.launch {
+            try {
+                val resp = client.getService(activeServer.baseUrl, activeServer.apiKey).browseRd(path)
+                items = resp.items
+                isLoading = false
+            } catch (e: Exception) {
+                isLoading = false
+                errorMessage = e.message ?: "Failed to load directory"
+            }
+        }
+    }
+
+    LaunchedEffect(activeServer) {
+        loadPath("")
+    }
+
+    val filteredItems = remember(items, searchQuery) {
+        if (searchQuery.isBlank()) items
+        else items.filter { it.name.contains(searchQuery, ignoreCase = true) }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Real-Debrid Explorer") },
+                navigationIcon = {
+                    if (currentPath.isNotEmpty()) {
+                        IconButton(onClick = {
+                            val parent = if (currentPath.contains("/")) {
+                                currentPath.substringBeforeLast("/")
+                            } else ""
+                            loadPath(parent)
+                        }) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        }
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { loadPath(currentPath) }) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            // Search Bar
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Filter items in folder…") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = if (searchQuery.isNotEmpty()) {
+                    {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = "Clear")
+                        }
+                    }
+                } else null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(14.dp),
+                singleLine = true
+            )
+
+            // Breadcrumb path display
+            if (currentPath.isNotEmpty()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = "📁 /$currentPath",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF38BDF8),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Box(modifier = Modifier.weight(1f)) {
+                if (isLoading) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                } else if (filteredItems.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = if (searchQuery.isNotEmpty()) "No matching items found" else "Empty directory",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(filteredItems) { item ->
+                            val isDir = item.type == "dir"
+                            OutlinedCard(
+                                onClick = {
+                                    if (isDir) {
+                                        loadPath(item.path)
+                                    } else {
+                                        pendingDownloadItem = item
+                                    }
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isDir) Icons.Default.Folder else Icons.Default.InsertDriveFile,
+                                        contentDescription = null,
+                                        tint = if (isDir) Color(0xFFF59E0B) else Color(0xFF38BDF8),
+                                        modifier = Modifier.size(24.dp)
+                                    )
+
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = item.name,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = if (isDir) "Directory" else formatBytes(item.size),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+
+                                    IconButton(
+                                        onClick = { pendingDownloadItem = item }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Download,
+                                            contentDescription = "Download to Server",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Download Confirmation Dialog
+    if (pendingDownloadItem != null && activeServer != null) {
+        val item = pendingDownloadItem!!
+        AlertDialog(
+            onDismissRequest = { pendingDownloadItem = null },
+            title = { Text("Download to Server") },
+            text = {
+                Text("Queue \"${item.name}\" for background download on ${activeServer.name}?")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            try {
+                                client.getService(activeServer.baseUrl, activeServer.apiKey).startRdDownload(
+                                    RdDownloadRequest(
+                                        srcPath = item.path,
+                                        dstSubdir = "",
+                                        filename = item.name
+                                    )
+                                )
+                                pendingDownloadItem = null
+                                onNavigateToTransfers()
+                            } catch (_: Exception) {}
+                        }
+                    }
+                ) {
+                    Text("Start Download")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDownloadItem = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
