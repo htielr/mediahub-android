@@ -27,7 +27,7 @@ jobs:
       run: chmod +x gradlew
       
     - name: Build with Gradle
-      run: ./gradlew assembleRelease
+      run: ./gradlew assembleRelease bundleRelease
 
     - name: Read version name
       id: version
@@ -48,11 +48,39 @@ jobs:
       env:
         BUILD_TOOLS_VERSION: 35.0.0
 
+    - name: Sign AAB
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      uses: r0adkll/sign-android-release@v1
+      id: sign_bundle
+      with:
+        releaseDirectory: app/build/outputs/bundle/release
+        signingKeyBase64: ${{ secrets.KEYSTORE }}
+        alias: ${{ secrets.KEY_ALIAS }}
+        keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
+        keyPassword: ${{ secrets.KEY_PASSWORD }}
+      env:
+        BUILD_TOOLS_VERSION: 35.0.0
+
+    - name: Rename release files
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      id: rename
+      run: |
+        APK_SRC="${{ steps.sign_app.outputs.signedReleaseFile }}"
+        AAB_SRC="${{ steps.sign_bundle.outputs.signedReleaseFile }}"
+        APK_DEST="app/build/outputs/apk/release/mediahub-companion-${{ steps.version.outputs.name }}.apk"
+        AAB_DEST="app/build/outputs/bundle/release/mediahub-companion-${{ steps.version.outputs.name }}.aab"
+        mv "$APK_SRC" "$APK_DEST"
+        mv "$AAB_SRC" "$AAB_DEST"
+        echo "apk=$APK_DEST" >> "$GITHUB_OUTPUT"
+        echo "aab=$AAB_DEST" >> "$GITHUB_OUTPUT"
+
     - name: Upload Build Artifacts
       uses: actions/upload-artifact@v4
       with:
-        name: mediahub-companion-release
-        path: ${{ steps.sign_app.outputs.signedReleaseFile || 'app/build/outputs/apk/release/*.apk' }}
+        name: mediahub-companion-${{ steps.version.outputs.name }}
+        path: |
+          ${{ steps.rename.outputs.apk || 'app/build/outputs/apk/release/*.apk' }}
+          ${{ steps.rename.outputs.aab || 'app/build/outputs/bundle/release/*.aab' }}
 
     - name: Create Release
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -60,5 +88,7 @@ jobs:
       with:
         tag_name: v${{ steps.version.outputs.name }}
         name: v${{ steps.version.outputs.name }}
-        files: ${{ steps.sign_app.outputs.signedReleaseFile || 'app/build/outputs/apk/release/*.apk' }}
+        files: |
+          ${{ steps.rename.outputs.apk }}
+          ${{ steps.rename.outputs.aab }}
         generate_release_notes: true
