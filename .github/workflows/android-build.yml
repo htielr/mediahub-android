@@ -29,6 +29,12 @@ jobs:
     - name: Build with Gradle
       run: ./gradlew assembleRelease
 
+    - name: Read version name
+      id: version
+      run: |
+        VERSION_NAME=$(grep -m1 'versionName = ' app/build.gradle.kts | sed -E 's/.*versionName = "(.*)"/\1/')
+        echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+
     - name: Sign APK
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       uses: r0adkll/sign-android-release@v1
@@ -52,7 +58,7 @@ jobs:
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: build-${{ github.run_number }}
-        name: Build ${{ github.run_number }}
+        tag_name: v${{ steps.version.outputs.name }}
+        name: v${{ steps.version.outputs.name }}
         files: ${{ steps.sign_app.outputs.signedReleaseFile || 'app/build/outputs/apk/release/*.apk' }}
         generate_release_notes: true
