@@ -85,13 +85,19 @@ class ServerRepository(context: Context) {
         prefs.edit().putString("active_server_id", server?.id).apply()
     }
 
-    fun updateCapabilities(id: String, downloadsEnabled: Boolean, jellyfinRefreshEnabled: Boolean) {
+    fun updateCapabilities(
+        id: String,
+        downloadsEnabled: Boolean = true,
+        jellyfinRefreshEnabled: Boolean = false,
+        zurgTvShowsEnabled: Boolean = false
+    ) {
         val current = _servers.value.toMutableList()
         val index = current.indexOfFirst { it.id == id }
         if (index < 0) return
         val updated = current[index].copy(
             downloadsEnabled = downloadsEnabled,
-            jellyfinRefreshEnabled = jellyfinRefreshEnabled
+            jellyfinRefreshEnabled = jellyfinRefreshEnabled,
+            zurgTvShowsEnabled = zurgTvShowsEnabled
         )
         current[index] = updated
         persistList(current)

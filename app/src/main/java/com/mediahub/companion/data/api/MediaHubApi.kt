@@ -30,12 +30,18 @@ interface MediaHubService {
     @GET("api/rd/browse")
     suspend fun browseRd(@Query("path") path: String): RdBrowseResponse
 
+    @DELETE("api/rd/delete")
+    suspend fun deleteRd(@Query("path") path: String): RdDeleteResponse
+
     @POST("api/downloads/rd")
     suspend fun startRdDownload(@Body req: RdDownloadRequest): Map<String, String>
 
     // TorBox Explorer
     @GET("api/tb/list")
     suspend fun listTb(@Query("kind") kind: String): TbListResponse
+
+    @POST("api/tb/delete")
+    suspend fun deleteTb(@Body req: TbDeleteRequest): GenericResponse
 
     @POST("api/downloads/tb")
     suspend fun startTbDownload(@Body req: TbDownloadRequest): Map<String, String>
@@ -60,9 +66,22 @@ interface MediaHubService {
     @POST("api/tb/add")
     suspend fun addTbTorrentFile(@Part file: MultipartBody.Part): Map<String, String?>
 
-    // Jellyfin refresh-on-demand (gem only, see CapabilitiesResponse.jellyfinRefresh)
+    // Jellyfin refresh-on-demand
     @POST("api/jellyfin/refresh")
     suspend fun refreshJellyfin(@Body req: JellyfinRefreshRequest): JellyfinRefreshResponse
+
+    // Zurg TV Shows Allowlist
+    @GET("api/zurg/tv-shows")
+    suspend fun getZurgTvShows(): ZurgTvShowsResponse
+
+    @GET("api/zurg/available-shows")
+    suspend fun getZurgAvailableShows(): ZurgAvailableShowsResponse
+
+    @POST("api/zurg/tv-shows")
+    suspend fun addZurgTvShow(@Body req: ZurgTvShowRequest): ZurgTvShowMutationResponse
+
+    @DELETE("api/zurg/tv-shows/{name}")
+    suspend fun removeZurgTvShow(@Path("name") name: String): ZurgTvShowMutationResponse
 
     // Downloads
     @GET("api/downloads")
@@ -165,6 +184,30 @@ class MediaHubClient(
 
     suspend fun refreshJellyfin(baseUrl: String, apiKey: String, source: String, type: String): JellyfinRefreshResponse {
         return getService(baseUrl, apiKey).refreshJellyfin(JellyfinRefreshRequest(source, type))
+    }
+
+    suspend fun deleteRdItem(baseUrl: String, apiKey: String, path: String): RdDeleteResponse {
+        return getService(baseUrl, apiKey).deleteRd(path)
+    }
+
+    suspend fun deleteTbItem(baseUrl: String, apiKey: String, kind: String, itemId: Long): GenericResponse {
+        return getService(baseUrl, apiKey).deleteTb(TbDeleteRequest(kind = kind, itemId = itemId))
+    }
+
+    suspend fun getZurgTvShows(baseUrl: String, apiKey: String): List<String> {
+        return getService(baseUrl, apiKey).getZurgTvShows().shows
+    }
+
+    suspend fun getZurgAvailableShows(baseUrl: String, apiKey: String): List<ZurgAvailableShowItem> {
+        return getService(baseUrl, apiKey).getZurgAvailableShows().shows
+    }
+
+    suspend fun addZurgTvShow(baseUrl: String, apiKey: String, name: String): List<String> {
+        return getService(baseUrl, apiKey).addZurgTvShow(ZurgTvShowRequest(name)).shows
+    }
+
+    suspend fun removeZurgTvShow(baseUrl: String, apiKey: String, name: String): List<String> {
+        return getService(baseUrl, apiKey).removeZurgTvShow(name).shows
     }
 
     fun streamDownloads(rawBaseUrl: String, apiKey: String): Flow<List<TransferItem>> = flow {

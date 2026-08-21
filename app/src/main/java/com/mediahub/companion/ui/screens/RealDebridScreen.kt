@@ -37,6 +37,8 @@ fun RealDebridScreen(
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var pendingDownloadItem by remember { mutableStateOf<RdItem?>(null) }
+    var pendingDeleteItem by remember { mutableStateOf<RdItem?>(null) }
+    var isDeleting by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val downloadsEnabled = activeServer?.downloadsEnabled != false
 
@@ -173,7 +175,7 @@ fun RealDebridScreen(
                                         .fillMaxWidth()
                                         .padding(horizontal = 14.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Icon(
                                         imageVector = if (isDir) Icons.Default.Folder else Icons.Default.InsertDriveFile,
@@ -208,6 +210,17 @@ fun RealDebridScreen(
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         }
+                                    }
+
+                                    IconButton(
+                                        onClick = { pendingDeleteItem = item }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.DeleteOutline,
+                                            contentDescription = "Delete from Real-Debrid",
+                                            tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
+                                            modifier = Modifier.size(20.dp)
+                                        )
                                     }
                                 }
                             }
@@ -250,6 +263,54 @@ fun RealDebridScreen(
             },
             dismissButton = {
                 TextButton(onClick = { pendingDownloadItem = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Delete Confirmation Dialog
+    if (pendingDeleteItem != null && activeServer != null) {
+        val item = pendingDeleteItem!!
+        AlertDialog(
+            onDismissRequest = { if (!isDeleting) pendingDeleteItem = null },
+            icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            title = { Text("Delete from Real-Debrid?") },
+            text = {
+                Text("Are you sure you want to delete \"${item.name}\"? This will remove the matching torrent from your Real-Debrid account.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            isDeleting = true
+                            try {
+                                client.deleteRdItem(activeServer.baseUrl, activeServer.apiKey, item.path)
+                                snackbarHostState.showSnackbar("Deleted \"${item.name}\" from Real-Debrid")
+                                pendingDeleteItem = null
+                                loadPath(currentPath)
+                            } catch (e: Exception) {
+                                snackbarHostState.showSnackbar("Delete failed: ${e.message}")
+                            } finally {
+                                isDeleting = false
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    enabled = !isDeleting
+                ) {
+                    if (isDeleting) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), color = MaterialTheme.colorScheme.onError, strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { pendingDeleteItem = null },
+                    enabled = !isDeleting
+                ) {
                     Text("Cancel")
                 }
             }

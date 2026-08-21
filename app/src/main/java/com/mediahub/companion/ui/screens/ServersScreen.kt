@@ -164,7 +164,55 @@ fun ServersScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        // Capabilities badges
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (server.downloadsEnabled) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                ) {
+                                    Text(
+                                        text = "Downloads",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            if (server.jellyfinRefreshEnabled) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                                ) {
+                                    Text(
+                                        text = "Jellyfin Refresh",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            if (server.zurgTvShowsEnabled) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f)
+                                ) {
+                                    Text(
+                                        text = "TV Allowlist",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.tertiary,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
 
                         // Test latency row
                         Row(
@@ -207,7 +255,12 @@ fun ServersScreen(
                                             latencyMap = latencyMap + (server.id to ping)
                                             try {
                                                 val caps = client.getCapabilities(server.baseUrl, server.apiKey)
-                                                repository.updateCapabilities(server.id, caps.downloads, caps.jellyfinRefresh)
+                                                repository.updateCapabilities(
+                                                    server.id,
+                                                    caps.downloads,
+                                                    caps.jellyfinRefresh,
+                                                    caps.zurgTvShows
+                                                )
                                             } catch (_: Exception) {
                                                 // Older/unreachable server without /api/capabilities - leave as-is
                                             }
@@ -285,7 +338,12 @@ fun ServersScreen(
                             scope.launch {
                                 try {
                                     val caps = client.getCapabilities(saved.baseUrl, saved.apiKey)
-                                    repository.updateCapabilities(saved.id, caps.downloads, caps.jellyfinRefresh)
+                                    repository.updateCapabilities(
+                                        saved.id,
+                                        caps.downloads,
+                                        caps.jellyfinRefresh,
+                                        caps.zurgTvShows
+                                    )
                                 } catch (_: Exception) {
                                     // Can't reach it yet - "Test Ping" will pick capabilities up later
                                 }

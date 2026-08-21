@@ -14,13 +14,54 @@ data class ServerProfile(
     // so existing saved profiles (from before this existed) keep working as
     // full-featured servers until re-tested.
     val downloadsEnabled: Boolean = true,
-    val jellyfinRefreshEnabled: Boolean = false
+    val jellyfinRefreshEnabled: Boolean = false,
+    val zurgTvShowsEnabled: Boolean = false
 )
 
 @Serializable
 data class CapabilitiesResponse(
     val downloads: Boolean = true,
-    @SerialName("jellyfin_refresh") val jellyfinRefresh: Boolean = false
+    @SerialName("jellyfin_refresh") val jellyfinRefresh: Boolean = false,
+    @SerialName("zurg_tv_shows") val zurgTvShows: Boolean = false
+)
+
+@Serializable
+data class ZurgTvShowsResponse(
+    val shows: List<String> = emptyList()
+)
+
+@Serializable
+data class ZurgAvailableShowItem(
+    val raw: String,
+    val title: String
+)
+
+@Serializable
+data class ZurgAvailableShowsResponse(
+    val shows: List<ZurgAvailableShowItem> = emptyList()
+)
+
+@Serializable
+data class ZurgTvShowRequest(
+    val name: String
+)
+
+@Serializable
+data class ZurgTvShowMutationResponse(
+    val ok: Boolean = true,
+    val shows: List<String> = emptyList()
+)
+
+@Serializable
+data class RdDeleteResponse(
+    val ok: Boolean = true,
+    @SerialName("deleted_id") val deletedId: String? = null
+)
+
+@Serializable
+data class TbDeleteRequest(
+    val kind: String = "torrents",
+    @SerialName("item_id") val itemId: Long
 )
 
 @Serializable

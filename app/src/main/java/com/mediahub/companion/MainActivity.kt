@@ -34,6 +34,7 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
     object TorBox : Screen("tb", "TorBox", Icons.Default.Hub)
     object Library : Screen("lib", "Library", Icons.Default.VideoLibrary)
     object GemRefresh : Screen("gem", "Gem Refresh", Icons.Default.AutoFixHigh)
+    object ZurgShows : Screen("zurg_shows", "TV Shows", Icons.Default.LiveTv)
     object Servers : Screen("servers", "Servers", Icons.Default.Dns)
 }
 
@@ -67,6 +68,7 @@ class MainActivity : ComponentActivity() {
                 // (downloadsEnabled = true) until its real capabilities are known.
                 val downloadsEnabled = activeServer?.downloadsEnabled != false
                 val jellyfinRefreshEnabled = activeServer?.jellyfinRefreshEnabled == true
+                val zurgTvShowsEnabled = activeServer?.zurgTvShowsEnabled == true
 
                 val items = buildList {
                     if (downloadsEnabled) add(Screen.Transfers)
@@ -74,6 +76,7 @@ class MainActivity : ComponentActivity() {
                     add(Screen.TorBox)
                     if (downloadsEnabled) add(Screen.Library)
                     if (jellyfinRefreshEnabled) add(Screen.GemRefresh)
+                    if (zurgTvShowsEnabled) add(Screen.ZurgShows)
                     add(Screen.Servers)
                 }
 
@@ -83,7 +86,7 @@ class MainActivity : ComponentActivity() {
                     val server = activeServer ?: return@LaunchedEffect
                     try {
                         val caps = client.getCapabilities(server.baseUrl, server.apiKey)
-                        repository.updateCapabilities(server.id, caps.downloads, caps.jellyfinRefresh)
+                        repository.updateCapabilities(server.id, caps.downloads, caps.jellyfinRefresh, caps.zurgTvShows)
                     } catch (_: Exception) {
                         // Server unreachable right now - keep whatever was last known
                     }
@@ -164,6 +167,9 @@ class MainActivity : ComponentActivity() {
                             }
                             composable(Screen.GemRefresh.route) {
                                 GemRefreshScreen(activeServer = activeServer, client = client)
+                            }
+                            composable(Screen.ZurgShows.route) {
+                                ZurgTvShowsScreen(activeServer = activeServer, client = client)
                             }
                             composable(Screen.Servers.route) {
                                 ServersScreen(repository = repository, client = client)

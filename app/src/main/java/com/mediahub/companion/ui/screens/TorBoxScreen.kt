@@ -33,6 +33,9 @@ fun TorBoxScreen(
     var expandedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var searchQuery by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
+    var pendingDeleteItem by remember { mutableStateOf<TbItem?>(null) }
+    var isDeleting by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
     val downloadsEnabled = activeServer?.downloadsEnabled != false
 
     fun loadKind(kind: String) {
@@ -69,7 +72,8 @@ fun TorBoxScreen(
                     }
                 }
             )
-        }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -185,29 +189,45 @@ fun TorBoxScreen(
                                             }
                                         }
 
-                                        if (files.isNotEmpty() && downloadsEnabled) {
-                                            Button(
-                                                onClick = {
-                                                    if (activeServer != null) {
-                                                        scope.launch {
-                                                            try {
-                                                                client.getService(activeServer.baseUrl, activeServer.apiKey).startTbAllDownload(
-                                                                    TbAllDownloadRequest(
-                                                                        kind = selectedKind,
-                                                                        itemId = item.id,
-                                                                        itemName = item.name ?: "item_${item.id}",
-                                                                        files = files.map { TbFileRef(it.id, it.displayName) }
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            if (files.isNotEmpty() && downloadsEnabled) {
+                                                Button(
+                                                    onClick = {
+                                                        if (activeServer != null) {
+                                                            scope.launch {
+                                                                try {
+                                                                    client.getService(activeServer.baseUrl, activeServer.apiKey).startTbAllDownload(
+                                                                        TbAllDownloadRequest(
+                                                                            kind = selectedKind,
+                                                                            itemId = item.id,
+                                                                            itemName = item.name ?: "item_${item.id}",
+                                                                            files = files.map { TbFileRef(it.id, it.displayName) }
+                                                                        )
                                                                     )
-                                                                )
-                                                                onNavigateToTransfers()
-                                                            } catch (_: Exception) {}
+                                                                    onNavigateToTransfers()
+                                                                } catch (_: Exception) {}
+                                                            }
                                                         }
-                                                    }
-                                                },
-                                                shape = RoundedCornerShape(10.dp),
-                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                                    },
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                                ) {
+                                                    Text("Get All", style = MaterialTheme.typography.labelSmall)
+                                                }
+                                            }
+
+                                            IconButton(
+                                                onClick = { pendingDeleteItem = item }
                                             ) {
-                                                Text("Get All", style = MaterialTheme.typography.labelSmall)
+                                                Icon(
+                                                    imageVector = Icons.Default.DeleteOutline,
+                                                    contentDescription = "Delete from TorBox",
+                                                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
+                                                    modifier = Modifier.size(20.dp)
+                                                )
                                             }
                                         }
                                     }
@@ -278,5 +298,54 @@ fun TorBoxScreen(
                 }
             }
         }
+    }
+
+    // Delete Confirmation Dialog
+    if (pendingDeleteItem != null && activeServer != null) {
+        val item = pendingDeleteItem!!
+        val displayName = item.name ?: item.hash ?: "Item ${item.id}"
+        AlertDialog(
+            onDismissRequest = { if (!isDeleting) pendingDeleteItem = null },
+            icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            title = { Text("Delete from TorBox?") },
+            text = {
+                Text("Are you sure you want to delete \"$displayName\" from TorBox?")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            isDeleting = true
+                            try {
+                                client.deleteTbItem(activeServer.baseUrl, activeServer.apiKey, selectedKind, item.id)
+                                snackbarHostState.showSnackbar("Deleted \"$displayName\" from TorBox")
+                                pendingDeleteItem = null
+                                loadKind(selectedKind)
+                            } catch (e: Exception) {
+                                snackbarHostState.showSnackbar("Delete failed: ${e.message}")
+                            } finally {
+                                isDeleting = false
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    enabled = !isDeleting
+                ) {
+                    if (isDeleting) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), color = MaterialTheme.colorScheme.onError, strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { pendingDeleteItem = null },
+                    enabled = !isDeleting
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
