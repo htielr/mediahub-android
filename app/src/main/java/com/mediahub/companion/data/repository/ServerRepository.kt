@@ -33,27 +33,15 @@ class ServerRepository(context: Context) {
             try {
                 json.decodeFromString(raw)
             } catch (e: Exception) {
-                defaultProfiles()
+                emptyList()
             }
         } else {
-            defaultProfiles()
+            emptyList()
         }
         _servers.value = list
 
         val activeId = prefs.getString("active_server_id", null)
         _activeServer.value = list.find { it.id == activeId } ?: list.find { it.isDefault } ?: list.firstOrNull()
-    }
-
-    private fun defaultProfiles(): List<ServerProfile> {
-        return listOf(
-            ServerProfile(
-                id = UUID.randomUUID().toString(),
-                name = "Home Media Server",
-                baseUrl = "https://mediahub.hp.346092.xyz",
-                apiKey = "mh_d5f9e2b1c8a490e6372d1f50a9b8c7d6",
-                isDefault = true
-            )
-        )
     }
 
     fun saveServer(name: String, url: String, apiKey: String, id: String? = null): ServerProfile {
