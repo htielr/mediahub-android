@@ -9,7 +9,32 @@ data class ServerProfile(
     val name: String,
     val baseUrl: String,
     val apiKey: String = "",
-    val isDefault: Boolean = false
+    val isDefault: Boolean = false,
+    // Learned from GET /api/capabilities the first time we connect; defaulted
+    // so existing saved profiles (from before this existed) keep working as
+    // full-featured servers until re-tested.
+    val downloadsEnabled: Boolean = true,
+    val jellyfinRefreshEnabled: Boolean = false
+)
+
+@Serializable
+data class CapabilitiesResponse(
+    val downloads: Boolean = true,
+    @SerialName("jellyfin_refresh") val jellyfinRefresh: Boolean = false
+)
+
+@Serializable
+data class JellyfinRefreshRequest(
+    val source: String = "all", // rd, tb, all
+    val type: String = "all"    // movies, shows, all
+)
+
+@Serializable
+data class JellyfinRefreshResponse(
+    val matched: List<String> = emptyList(),
+    val missed: List<String> = emptyList(),
+    @SerialName("mismatch_fallback") val mismatchFallback: Boolean = false,
+    val warnings: List<String> = emptyList()
 )
 
 @Serializable

@@ -33,6 +33,7 @@ fun TorBoxScreen(
     var expandedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var searchQuery by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
+    val downloadsEnabled = activeServer?.downloadsEnabled != false
 
     fun loadKind(kind: String) {
         if (activeServer == null) return
@@ -184,7 +185,7 @@ fun TorBoxScreen(
                                             }
                                         }
 
-                                        if (files.isNotEmpty()) {
+                                        if (files.isNotEmpty() && downloadsEnabled) {
                                             Button(
                                                 onClick = {
                                                     if (activeServer != null) {
@@ -238,32 +239,34 @@ fun TorBoxScreen(
                                                     )
                                                 }
 
-                                                IconButton(
-                                                    onClick = {
-                                                        if (activeServer != null) {
-                                                            scope.launch {
-                                                                try {
-                                                                    client.getService(activeServer.baseUrl, activeServer.apiKey).startTbDownload(
-                                                                        TbDownloadRequest(
-                                                                            kind = selectedKind,
-                                                                            itemId = item.id,
-                                                                            fileId = file.id,
-                                                                            filename = file.displayName
+                                                if (downloadsEnabled) {
+                                                    IconButton(
+                                                        onClick = {
+                                                            if (activeServer != null) {
+                                                                scope.launch {
+                                                                    try {
+                                                                        client.getService(activeServer.baseUrl, activeServer.apiKey).startTbDownload(
+                                                                            TbDownloadRequest(
+                                                                                kind = selectedKind,
+                                                                                itemId = item.id,
+                                                                                fileId = file.id,
+                                                                                filename = file.displayName
+                                                                            )
                                                                         )
-                                                                    )
-                                                                    onNavigateToTransfers()
-                                                                } catch (_: Exception) {}
+                                                                        onNavigateToTransfers()
+                                                                    } catch (_: Exception) {}
+                                                                }
                                                             }
-                                                        }
-                                                    },
-                                                    modifier = Modifier.size(32.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Download,
-                                                        contentDescription = "Download File",
-                                                        tint = Color(0xFFA855F7),
-                                                        modifier = Modifier.size(18.dp)
-                                                    )
+                                                        },
+                                                        modifier = Modifier.size(32.dp)
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Download,
+                                                            contentDescription = "Download File",
+                                                            tint = Color(0xFFA855F7),
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }

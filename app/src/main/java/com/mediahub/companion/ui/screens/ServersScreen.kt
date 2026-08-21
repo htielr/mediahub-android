@@ -194,6 +194,12 @@ fun ServersScreen(
                                         try {
                                             val ping = client.testConnection(server.baseUrl, server.apiKey)
                                             latencyMap = latencyMap + (server.id to ping)
+                                            try {
+                                                val caps = client.getCapabilities(server.baseUrl, server.apiKey)
+                                                repository.updateCapabilities(server.id, caps.downloads, caps.jellyfinRefresh)
+                                            } catch (_: Exception) {
+                                                // Older/unreachable server without /api/capabilities - leave as-is
+                                            }
                                         } catch (e: Exception) {
                                             latencyMap = latencyMap + (server.id to null)
                                         } finally {
@@ -258,13 +264,21 @@ fun ServersScreen(
                 Button(
                     onClick = {
                         if (inputUrl.isNotBlank()) {
-                            repository.saveServer(
+                            val saved = repository.saveServer(
                                 name = inputName,
                                 url = inputUrl,
                                 apiKey = inputApiKey,
                                 id = editingServer?.id
                             )
                             showAddDialog = false
+                            scope.launch {
+                                try {
+                                    val caps = client.getCapabilities(saved.baseUrl, saved.apiKey)
+                                    repository.updateCapabilities(saved.id, caps.downloads, caps.jellyfinRefresh)
+                                } catch (_: Exception) {
+                                    // Can't reach it yet - "Test Ping" will pick capabilities up later
+                                }
+                            }
                         }
                     }
                 ) {

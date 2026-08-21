@@ -22,6 +22,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.mediahub.companion.data.api.MediaHubClient
 import com.mediahub.companion.data.repository.ServerRepository
+import com.mediahub.companion.ui.components.AddTorrentBottomSheet
 import com.mediahub.companion.ui.components.MagnetBottomSheet
 import com.mediahub.companion.ui.components.ServerSwitchDialog
 import com.mediahub.companion.ui.screens.*
@@ -55,20 +56,56 @@ class MainActivity : ComponentActivity() {
                 val pendingMagnet by pendingMagnetState
 
                 var showServerSwitchDialog by remember { mutableStateOf(false) }
+                var showAddTorrentSheet by remember { mutableStateOf(false) }
 
                 val navController = rememberNavController()
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route
 
-                val items = listOf(
-                    Screen.Transfers,
-                    Screen.RealDebrid,
-                    Screen.TorBox,
-                    Screen.Library,
-                    Screen.Servers
-                )
+                // A server we haven't connected to yet defaults to full-featured
+                // (downloadsEnabled = true) until its real capabilities are known.
+                val downloadsEnabled = activeServer?.downloadsEnabled != false
+
+                val items = buildList {
+                    if (downloadsEnabled) add(Screen.Transfers)
+                    add(Screen.RealDebrid)
+                    add(Screen.TorBox)
+                    if (downloadsEnabled) add(Screen.Library)
+                    add(Screen.Servers)
+                }
+
+                // Learn/refresh this server's capabilities as soon as it becomes active,
+                // rather than only when the user happens to visit the Servers screen.
+                LaunchedEffect(activeServer?.id) {
+                    val server = activeServer ?: return@LaunchedEffect
+                    try {
+                        val caps = client.getCapabilities(server.baseUrl, server.apiKey)
+                        repository.updateCapabilities(server.id, caps.downloads, caps.jellyfinRefresh)
+                    } catch (_: Exception) {
+                        // Server unreachable right now - keep whatever was last known
+                    }
+                }
+
+                // If the active server no longer has local downloads, bounce off a
+                // tab that just disappeared from the bottom bar.
+                LaunchedEffect(downloadsEnabled, currentRoute) {
+                    if (!downloadsEnabled && (currentRoute == Screen.Transfers.route || currentRoute == Screen.Library.route)) {
+                        navController.navigate(Screen.RealDebrid.route) {
+                            popUpTo(Screen.RealDebrid.route) { inclusive = true }
+                        }
+                    }
+                }
 
                 Scaffold(
+                    floatingActionButton = {
+                        // ServersScreen has its own "Add Server" FAB in this same corner -
+                        // adding a torrent doesn't apply there anyway, so stay out of its way.
+                        if (servers.isNotEmpty() && currentRoute != Screen.Servers.route) {
+                            FloatingActionButton(onClick = { showAddTorrentSheet = true }) {
+                                Icon(Icons.Default.Add, contentDescription = "Add Torrent")
+                            }
+                        }
+                    },
                     bottomBar = {
                         NavigationBar(
                             containerColor = MaterialTheme.colorScheme.surface
@@ -139,6 +176,21 @@ class MainActivity : ComponentActivity() {
                                     pendingMagnetState.value = null
                                     Toast.makeText(this@MainActivity, "Uploaded successfully to server!", Toast.LENGTH_LONG).show()
                                     navController.navigate(Screen.Transfers.route)
+                                }
+                            )
+                        }
+
+                        // Deliberate in-app add (magnet paste or .torrent file)
+                        if (showAddTorrentSheet) {
+                            AddTorrentBottomSheet(
+                                servers = servers,
+                                activeServer = activeServer,
+                                client = client,
+                                onDismiss = { showAddTorrentSheet = false },
+                                onSuccess = {
+                                    showAddTorrentSheet = false
+                                    Toast.makeText(this@MainActivity, "Sent to server!", Toast.LENGTH_LONG).show()
+                                    if (downloadsEnabled) navController.navigate(Screen.Transfers.route)
                                 }
                             )
                         }

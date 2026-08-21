@@ -23,6 +23,9 @@ import kotlin.coroutines.coroutineContext
 
 interface MediaHubService {
 
+    @GET("api/capabilities")
+    suspend fun getCapabilities(): CapabilitiesResponse
+
     // RD Explorer
     @GET("api/rd/browse")
     suspend fun browseRd(@Query("path") path: String): RdBrowseResponse
@@ -48,6 +51,18 @@ interface MediaHubService {
     @Multipart
     @POST("api/tb/add")
     suspend fun addTbMagnet(@Part("magnet") magnet: okhttp3.RequestBody): Map<String, String?>
+
+    @Multipart
+    @POST("api/rd/add")
+    suspend fun addRdTorrentFile(@Part file: MultipartBody.Part): Map<String, String?>
+
+    @Multipart
+    @POST("api/tb/add")
+    suspend fun addTbTorrentFile(@Part file: MultipartBody.Part): Map<String, String?>
+
+    // Jellyfin refresh-on-demand (gem only, see CapabilitiesResponse.jellyfinRefresh)
+    @POST("api/jellyfin/refresh")
+    suspend fun refreshJellyfin(@Body req: JellyfinRefreshRequest): JellyfinRefreshResponse
 
     // Downloads
     @GET("api/downloads")
@@ -128,6 +143,28 @@ class MediaHubClient(
             service.addRdMagnet(body)
         }
         return true
+    }
+
+    suspend fun addTorrentFile(
+        baseUrl: String, apiKey: String, fileBytes: ByteArray, filename: String, target: String
+    ): Boolean {
+        val service = getService(baseUrl, apiKey)
+        val body = fileBytes.toRequestBody("application/x-bittorrent".toMediaType())
+        val part = MultipartBody.Part.createFormData("file", filename, body)
+        if (target.lowercase() == "tb" || target.lowercase().contains("torbox")) {
+            service.addTbTorrentFile(part)
+        } else {
+            service.addRdTorrentFile(part)
+        }
+        return true
+    }
+
+    suspend fun getCapabilities(baseUrl: String, apiKey: String): CapabilitiesResponse {
+        return getService(baseUrl, apiKey).getCapabilities()
+    }
+
+    suspend fun refreshJellyfin(baseUrl: String, apiKey: String, source: String, type: String): JellyfinRefreshResponse {
+        return getService(baseUrl, apiKey).refreshJellyfin(JellyfinRefreshRequest(source, type))
     }
 
     fun streamDownloads(rawBaseUrl: String, apiKey: String): Flow<List<TransferItem>> = flow {

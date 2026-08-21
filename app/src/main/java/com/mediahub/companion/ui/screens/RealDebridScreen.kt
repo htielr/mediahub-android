@@ -19,6 +19,7 @@ import com.mediahub.companion.data.api.MediaHubClient
 import com.mediahub.companion.data.model.RdDownloadRequest
 import com.mediahub.companion.data.model.RdItem
 import com.mediahub.companion.data.model.ServerProfile
+import com.mediahub.companion.ui.components.JellyfinRefreshCard
 import com.mediahub.companion.ui.components.formatBytes
 import kotlinx.coroutines.launch
 
@@ -36,6 +37,8 @@ fun RealDebridScreen(
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var pendingDownloadItem by remember { mutableStateOf<RdItem?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val downloadsEnabled = activeServer?.downloadsEnabled != false
 
     fun loadPath(path: String) {
         if (activeServer == null) return
@@ -85,13 +88,18 @@ fun RealDebridScreen(
                     }
                 }
             )
-        }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            if (activeServer?.jellyfinRefreshEnabled == true) {
+                JellyfinRefreshCard(activeServer = activeServer, client = client, snackbarHostState = snackbarHostState)
+            }
+
             // Search Bar
             OutlinedTextField(
                 value = searchQuery,
@@ -157,7 +165,7 @@ fun RealDebridScreen(
                                 onClick = {
                                     if (isDir) {
                                         loadPath(item.path)
-                                    } else {
+                                    } else if (downloadsEnabled) {
                                         pendingDownloadItem = item
                                     }
                                 },
@@ -193,15 +201,17 @@ fun RealDebridScreen(
                                         )
                                     }
 
-                                    IconButton(
-                                        onClick = { pendingDownloadItem = item }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Download,
-                                            contentDescription = "Download to Server",
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(20.dp)
-                                        )
+                                    if (downloadsEnabled) {
+                                        IconButton(
+                                            onClick = { pendingDownloadItem = item }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Download,
+                                                contentDescription = "Download to Server",
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }

@@ -85,6 +85,21 @@ class ServerRepository(context: Context) {
         prefs.edit().putString("active_server_id", server?.id).apply()
     }
 
+    fun updateCapabilities(id: String, downloadsEnabled: Boolean, jellyfinRefreshEnabled: Boolean) {
+        val current = _servers.value.toMutableList()
+        val index = current.indexOfFirst { it.id == id }
+        if (index < 0) return
+        val updated = current[index].copy(
+            downloadsEnabled = downloadsEnabled,
+            jellyfinRefreshEnabled = jellyfinRefreshEnabled
+        )
+        current[index] = updated
+        persistList(current)
+        if (_activeServer.value?.id == id) {
+            _activeServer.value = updated
+        }
+    }
+
     private fun persistList(list: List<ServerProfile>) {
         _servers.value = list
         val encoded = json.encodeToString(list)
