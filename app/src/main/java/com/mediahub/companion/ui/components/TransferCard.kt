@@ -85,7 +85,7 @@ fun TransferCard(
                 IconButton(
                     onClick = onDelete,
                     modifier = Modifier.size(28.dp),
-                    enabled = !isDownloading
+                    enabled = true
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,

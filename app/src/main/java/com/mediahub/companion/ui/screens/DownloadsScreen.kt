@@ -45,7 +45,12 @@ fun DownloadsScreen(
     }
 
     LaunchedEffect(activeServer) {
-        refreshTransfers()
+        if (activeServer != null) {
+            client.streamDownloads(activeServer.baseUrl, activeServer.apiKey)
+                .collect { list ->
+                    transfers = list
+                }
+        }
     }
 
     Scaffold(
