@@ -85,7 +85,7 @@ data class TransferItem(
     val name: String = "",
     val source: String = "",
     val dest: String = "",
-    val status: String = "pending", // pending, downloading, completed, error
+    val status: String = "pending", // pending, queued, downloading, completed, error, cancelled
     val progress: Int = 0,
     val size: Long = 0L,
     val downloaded: Long = 0L,
@@ -188,6 +188,15 @@ data class TbAllDownloadRequest(
     @SerialName("item_name") val itemName: String,
     val files: List<TbFileRef>,
     @SerialName("dst_subdir") val dstSubdir: String = ""
+)
+
+@Serializable
+data class TbAllDownloadResponse(
+    val ids: List<String> = emptyList(),
+    // Files already present on disk from an earlier download of this series
+    // are skipped server-side rather than re-fetched; surfaced here so the
+    // UI can tell the user why fewer downloads started than files selected.
+    val skipped: List<String> = emptyList()
 )
 
 @Serializable

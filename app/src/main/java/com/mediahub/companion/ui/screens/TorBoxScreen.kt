@@ -25,8 +25,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun TorBoxScreen(
     activeServer: ServerProfile?,
-    client: MediaHubClient,
-    onNavigateToTransfers: () -> Unit
+    client: MediaHubClient
 ) {
     val scope = rememberCoroutineScope()
     var selectedKind by remember { mutableStateOf("torrents") } // torrents, usenet, webdl
@@ -36,6 +35,9 @@ fun TorBoxScreen(
     var isLoading by remember { mutableStateOf(false) }
     var pendingDeleteItem by remember { mutableStateOf<TbItem?>(null) }
     var isDeleting by remember { mutableStateOf(false) }
+    var pendingGetAllItem by remember { mutableStateOf<TbItem?>(null) }
+    var selectedFileIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var isStartingDownload by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val downloadsEnabled = activeServer?.downloadsEnabled != false
 
@@ -233,21 +235,11 @@ fun TorBoxScreen(
                                     if (files.isNotEmpty() && downloadsEnabled) {
                                         FilledTonalButton(
                                             onClick = {
-                                                if (activeServer != null) {
-                                                    scope.launch {
-                                                        try {
-                                                            client.getService(activeServer.baseUrl, activeServer.apiKey).startTbAllDownload(
-                                                                TbAllDownloadRequest(
-                                                                    kind = selectedKind,
-                                                                    itemId = item.id,
-                                                                    itemName = item.name ?: "item_${item.id}",
-                                                                    files = files.map { TbFileRef(it.id, it.displayName) }
-                                                                )
-                                                            )
-                                                            onNavigateToTransfers()
-                                                        } catch (_: Exception) {}
-                                                    }
-                                                }
+                                                // Files already on disk get skipped server-side anyway, but
+                                                // letting the user deselect files up front (all checked by
+                                                // default) avoids queuing ones they don't actually want.
+                                                selectedFileIds = files.map { it.id }.toSet()
+                                                pendingGetAllItem = item
                                             },
                                             shape = RoundedCornerShape(10.dp),
                                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
@@ -311,8 +303,12 @@ fun TorBoxScreen(
                                                                         filename = file.displayName
                                                                     )
                                                                 )
-                                                                onNavigateToTransfers()
-                                                            } catch (_: Exception) {}
+                                                                // Stay put instead of jumping to the Transfers tab --
+                                                                // annoying when downloading several files in a row.
+                                                                snackbarHostState.showSnackbar("Download started: ${file.displayName}")
+                                                            } catch (e: Exception) {
+                                                                snackbarHostState.showSnackbar("Failed to start download: ${e.message}")
+                                                            }
                                                         }
                                                     }
                                                 },
@@ -378,6 +374,120 @@ fun TorBoxScreen(
                 TextButton(
                     onClick = { pendingDeleteItem = null },
                     enabled = !isDeleting
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Whole-item download: pick which files to queue (all checked by default).
+    if (pendingGetAllItem != null && activeServer != null) {
+        val item = pendingGetAllItem!!
+        val files = item.files
+        val allSelected = selectedFileIds.size == files.size
+        AlertDialog(
+            onDismissRequest = { if (!isStartingDownload) pendingGetAllItem = null },
+            icon = { Icon(Icons.Default.Download, contentDescription = null) },
+            title = { Text(item.name ?: item.hash ?: "Item ${item.id}") },
+            text = {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                selectedFileIds = if (allSelected) emptySet() else files.map { it.id }.toSet()
+                            },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = allSelected,
+                            onCheckedChange = { checked ->
+                                selectedFileIds = if (checked) files.map { it.id }.toSet() else emptySet()
+                            }
+                        )
+                        Text("Select all (${files.size} files)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    Column(modifier = Modifier.heightIn(max = 320.dp)) {
+                        files.forEach { file ->
+                            val checked = selectedFileIds.contains(file.id)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        selectedFileIds = if (checked) selectedFileIds - file.id else selectedFileIds + file.id
+                                    },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = { isChecked ->
+                                        selectedFileIds = if (isChecked) selectedFileIds + file.id else selectedFileIds - file.id
+                                    }
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = file.displayName,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = formatBytes(file.size),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val chosen = files.filter { selectedFileIds.contains(it.id) }
+                        if (chosen.isEmpty()) return@Button
+                        scope.launch {
+                            isStartingDownload = true
+                            try {
+                                val resp = client.getService(activeServer.baseUrl, activeServer.apiKey).startTbAllDownload(
+                                    TbAllDownloadRequest(
+                                        kind = selectedKind,
+                                        itemId = item.id,
+                                        itemName = item.name ?: "item_${item.id}",
+                                        files = chosen.map { TbFileRef(it.id, it.displayName) }
+                                    )
+                                )
+                                pendingGetAllItem = null
+                                val msg = buildString {
+                                    append("Started ${resp.ids.size} download(s)")
+                                    if (resp.skipped.isNotEmpty()) {
+                                        append(", skipped ${resp.skipped.size} already on disk")
+                                    }
+                                }
+                                snackbarHostState.showSnackbar(msg)
+                            } catch (e: Exception) {
+                                snackbarHostState.showSnackbar("Failed to start downloads: ${e.message}")
+                            } finally {
+                                isStartingDownload = false
+                            }
+                        }
+                    },
+                    enabled = !isStartingDownload && selectedFileIds.isNotEmpty()
+                ) {
+                    if (isStartingDownload) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
+                    Text("Download ${selectedFileIds.size} file(s)")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { pendingGetAllItem = null },
+                    enabled = !isStartingDownload
                 ) {
                     Text("Cancel")
                 }

@@ -151,15 +151,13 @@ class MainActivity : ComponentActivity() {
                             composable(Screen.RealDebrid.route) {
                                 RealDebridScreen(
                                     activeServer = activeServer,
-                                    client = client,
-                                    onNavigateToTransfers = { navController.navigate(Screen.Transfers.route) }
+                                    client = client
                                 )
                             }
                             composable(Screen.TorBox.route) {
                                 TorBoxScreen(
                                     activeServer = activeServer,
-                                    client = client,
-                                    onNavigateToTransfers = { navController.navigate(Screen.Transfers.route) }
+                                    client = client
                                 )
                             }
                             composable(Screen.Library.route) {

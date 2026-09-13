@@ -28,8 +28,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun RealDebridScreen(
     activeServer: ServerProfile?,
-    client: MediaHubClient,
-    onNavigateToTransfers: () -> Unit
+    client: MediaHubClient
 ) {
     val scope = rememberCoroutineScope()
     var currentPath by remember { mutableStateOf("") }
@@ -301,8 +300,14 @@ fun RealDebridScreen(
                                     )
                                 )
                                 pendingDownloadItem = null
-                                onNavigateToTransfers()
-                            } catch (_: Exception) {}
+                                // Stay on this screen instead of yanking the user to the
+                                // Transfers tab -- disruptive when queuing several items
+                                // back to back. A toast is enough to confirm it started.
+                                snackbarHostState.showSnackbar("Download started: ${item.name}")
+                            } catch (e: Exception) {
+                                pendingDownloadItem = null
+                                snackbarHostState.showSnackbar("Failed to start download: ${e.message}")
+                            }
                         }
                     }
                 ) {

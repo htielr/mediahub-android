@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.mediahub.companion.data.api.MediaHubClient
 import com.mediahub.companion.data.model.ServerProfile
 import com.mediahub.companion.data.model.TransferItem
+import com.mediahub.companion.ui.components.TRANSFER_STATUS_ORDER
 import com.mediahub.companion.ui.components.TransferCard
 import kotlinx.coroutines.launch
 
@@ -35,7 +36,8 @@ fun DownloadsScreen(
         errorMessage = null
         scope.launch {
             try {
-                transfers = client.getService(activeServer.baseUrl, activeServer.apiKey).getDownloads()
+                val list = client.getService(activeServer.baseUrl, activeServer.apiKey).getDownloads()
+                transfers = list.sortedBy { TRANSFER_STATUS_ORDER[it.status] ?: 9 }
                 isLoading = false
             } catch (e: Exception) {
                 isLoading = false
@@ -48,7 +50,7 @@ fun DownloadsScreen(
         if (activeServer != null) {
             client.streamDownloads(activeServer.baseUrl, activeServer.apiKey)
                 .collect { list ->
-                    transfers = list
+                    transfers = list.sortedBy { TRANSFER_STATUS_ORDER[it.status] ?: 9 }
                 }
         }
     }
@@ -149,6 +151,22 @@ fun DownloadsScreen(
                                     try {
                                         client.getService(activeServer.baseUrl, activeServer.apiKey).deleteDownload(item.id)
                                         refreshTransfers()
+                                    } catch (_: Exception) {}
+                                }
+                            },
+                            onCancel = {
+                                scope.launch {
+                                    // No manual refresh needed -- the SSE stream above
+                                    // pushes the resulting status change within ~1s.
+                                    try {
+                                        client.getService(activeServer.baseUrl, activeServer.apiKey).cancelDownload(item.id)
+                                    } catch (_: Exception) {}
+                                }
+                            },
+                            onRestart = {
+                                scope.launch {
+                                    try {
+                                        client.getService(activeServer.baseUrl, activeServer.apiKey).restartDownload(item.id)
                                     } catch (_: Exception) {}
                                 }
                             }

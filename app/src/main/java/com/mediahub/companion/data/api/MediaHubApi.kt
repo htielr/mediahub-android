@@ -47,7 +47,7 @@ interface MediaHubService {
     suspend fun startTbDownload(@Body req: TbDownloadRequest): Map<String, String>
 
     @POST("api/downloads/tb/all")
-    suspend fun startTbAllDownload(@Body req: TbAllDownloadRequest): Map<String, List<String>>
+    suspend fun startTbAllDownload(@Body req: TbAllDownloadRequest): TbAllDownloadResponse
 
     // Add Torrent / Magnet
     @Multipart
@@ -92,6 +92,16 @@ interface MediaHubService {
 
     @DELETE("api/downloads/{id}")
     suspend fun deleteDownload(@Path("id") id: String): GenericResponse
+
+    // Only valid while a download is active (downloading/pending/queued);
+    // moves it to "cancelled" instead of removing it, so it can be restarted.
+    @POST("api/downloads/{id}/cancel")
+    suspend fun cancelDownload(@Path("id") id: String): GenericResponse
+
+    // Only valid for a download that previously errored or was cancelled;
+    // re-enqueues it with the exact same source/destination.
+    @POST("api/downloads/{id}/restart")
+    suspend fun restartDownload(@Path("id") id: String): GenericResponse
 
     @GET("api/subdirs")
     suspend fun getSubdirs(): List<String>
